@@ -20,35 +20,46 @@ Follow-ups:
 
 ## Features
 
+- **`async` / `await`** for non-blocking network requests with `URLSession`
+- **`@MainActor`** on the view model so UI state updates stay on the main thread
+- **`actor`** (`ImageCache`) for thread-safe memory + disk caching
 - **Concurrent downloads** using Swift `TaskGroup` so images load in parallel
 - **Per-row UI updates** as each download finishes (`loading` → `loaded` / `failed`)
-- **Image caching** in memory (`NSCache`) and on disk (`Caches/ImageCache`)
 - **Injectable networking** via `HTTPClient` for cleaner architecture and future tests
+
+## Concurrency model
+
+| API | Where | Why |
+| --- | --- | --- |
+| `async` / `await` | `ImageDownloader`, `loadImages()` | Suspend without blocking the UI while downloading |
+| `@MainActor` | `ImageListViewModel` | Keep `images` / UI state updates on the main actor |
+| `actor` | `ImageCache` | Serialize cache reads/writes across concurrent tasks |
+| `TaskGroup` | `loadImages()` | Run multiple downloads concurrently |
 
 ## Architecture
 
 ```text
 ImageListView
     └── ImageListViewModel (@MainActor, @Observable)
-            ├── HTTPClient / ImageDownloader
-            └── ImageCaching / ImageCache
+            ├── HTTPClient / ImageDownloader   (async/await)
+            └── ImageCaching / ImageCache      (actor)
 ```
 
 | Layer | Responsibility |
 | --- | --- |
 | `ImageListView` | Renders list rows from `ImageState` |
-| `ImageListViewModel` | Coordinates concurrent loads and publishes UI state |
-| `ImageDownloader` | Fetches image data with `URLSession` |
-| `ImageCache` | Stores downloaded bytes in memory + disk |
+| `ImageListViewModel` | Coordinates concurrent loads and publishes UI state on `@MainActor` |
+| `ImageDownloader` | Fetches image data with `async` `URLSession` |
+| `ImageCache` | `actor`-isolated memory + disk storage for downloaded bytes |
 
 ## Requirements covered
 
 | Requirement | Implementation |
 | --- | --- |
 | Download & display images from URLs | `ImageListViewModel.loadImages()` + `ImageListView` |
-| Concurrency / multi-threading | `withTaskGroup` overlapping network requests |
-| Store downloaded images | `ImageCache` (memory + disk) |
-| Refresh UI when each download finishes | `@Observable` updates each index as its task completes |
+| Concurrency / multi-threading | `async`/`await` + `withTaskGroup` overlapping network requests |
+| Store downloaded images | `ImageCache` `actor` (memory + disk) |
+| Refresh UI when each download finishes | `@MainActor` + `@Observable` updates each index as its task completes |
 
 ## Run
 
