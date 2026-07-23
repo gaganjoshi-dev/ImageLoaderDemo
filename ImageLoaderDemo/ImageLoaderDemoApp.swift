@@ -11,7 +11,14 @@ import SwiftUI
 struct ImageLoaderDemoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            let imageURLs: [URL] = [
+                URL(string: "https://picsum.photos/id/10/100/100")!,
+                URL(string: "https://picsum.photos/id/20/100/100")!,
+                URL(string: "https://picsum.photos/id/30/100/100")!,
+                URL(string: "https://picsum.photos/id/40/100/100")!
+            ]
+            let viewModel = ImageListViewModel(imageURLs: imageURLs)
+            ImageListView(viewModel: viewModel)
         }
     }
 }
